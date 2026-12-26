@@ -23,10 +23,6 @@ on init
     setprop vendor.gatekeeper.disable_spu true
     setprop vendor.gatekeeper.is_security_level_spu 0
     start vendor.boot-qti
-    start vendor.qseecomd
-    start qseecom-service
-    start vendor.keymint-qti
-    start gatekeeper-1-0
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
@@ -49,11 +45,19 @@ on fs
     mkdir /mnt/vendor/persist 0775 shell system
     mkdir /tmp/persist 0775 shell system
     mount none /tmp/persist /mnt/vendor/persist bind rec
+    # Mount modem firmware BEFORE starting QSEE/KeyMint/Gatekeeper so TZ trustlets load cleanly on cold boot
+    mkdir /firmware 0775 root system
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    symlink /firmware /vendor/firmware_mnt
     install_keyring
+    start vendor.qseecomd
+    start qseecom-service
+    start vendor.keymint-qti
+    start gatekeeper-1-0
 
 on property:twrp.modules.loaded=true
     umount /vendor
-    mkdir /firmware
+    mkdir /firmware 0775 root system
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
     symlink /firmware /vendor/firmware_mnt
     # Enable SM8550 remoteproc Subsystem Restart (SSR) so subsystem faults recover instead of panicking into CrashDump

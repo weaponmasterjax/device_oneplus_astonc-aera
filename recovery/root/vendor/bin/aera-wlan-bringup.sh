@@ -1,13 +1,15 @@
 #!/system/bin/sh
 #
 # Cross-ROM Wi-Fi bring-up for SM8550 Kiwi v2 (astonc / OnePlus Ace 3 & 12R)
-# - If active ROM /vendor_dlkm modules were already loaded by KernelModuleLoader, keep them.
-# - Otherwise (e.g. wiped super or empty vendor_dlkm), fallback-load bundled /vendor/lib/modules/1.1/*.ko.
-# - Probe CNSS fs_ready sysfs node across both ASCP (/sys/kernel/cnss/fs_ready) and Stock paths.
+# Priority:
+#   1. Already loaded by KernelModuleLoader (post-decrypt)
+#   2. Active ROM staged modules in /tmp/post_decrypt_modules (Tier 2 — works even pre-decrypt!)
+#   3. Bundled prebuilt fallback in /vendor/lib/modules/1.1 (Tier 3)
 #
 
 export PATH=/system/bin:/sbin:/vendor/bin
 SCRIPTNAME="aera-wlan-bringup"
+STAGED_DIR="/tmp/post_decrypt_modules"
 FALLBACK_DIR="/vendor/lib/modules/1.1"
 
 log() {
@@ -20,9 +22,18 @@ is_loaded() {
 	grep -q "^${modname} " /proc/modules 2>/dev/null
 }
 
-# Tier 3 fallback: only insmod bundled Wi-Fi .ko if active ROM driver is not already loaded
+# Ensure cnss-daemon & wpa_cli socket directories always exist (even when /data is not mounted)
+mkdir -p /data/vendor/wifi/sockets /data/vendor/wifi/wpa/sockets /tmp/recovery/sockets 2>/dev/null
+chmod 0777 /data/vendor /data/vendor/wifi /data/vendor/wifi/sockets /data/vendor/wifi/wpa /data/vendor/wifi/wpa/sockets /tmp/recovery /tmp/recovery/sockets 2>/dev/null
+
+# Fast path if wlan0 is already up
+if [ -e /sys/class/net/wlan0 ]; then
+	setprop wifi.driver.ready true
+	exit 0
+fi
+
+# Load Kiwi v2 WLAN modules if not already loaded (Tier 2 staged first, then Tier 3 fallback)
 if ! is_loaded "qca_cld3_kiwi_v2" && ! is_loaded "qca_cld3_kiwi"; then
-	log "Active ROM WLAN driver not loaded; attempting Tier-3 fallback from $FALLBACK_DIR"
 	for mod in \
 		cfg80211.ko \
 		mac80211.ko \
@@ -37,13 +48,22 @@ if ! is_loaded "qca_cld3_kiwi_v2" && ! is_loaded "qca_cld3_kiwi"; then
 		if is_loaded "$mod"; then
 			continue
 		fi
+		if [ -f "$STAGED_DIR/$mod" ]; then
+			insmod "$STAGED_DIR/$mod" 2>/dev/null && log "Loaded staged $mod" && continue
+		fi
 		if [ -f "$FALLBACK_DIR/$mod" ]; then
-			insmod "$FALLBACK_DIR/$mod" 2>/dev/null && log "Fallback loaded $mod" || log "Fallback insmod skipped/failed: $mod"
+			insmod "$FALLBACK_DIR/$mod" 2>/dev/null && log "Fallback loaded $mod" || log "Skipped/failed $mod"
 		fi
 	done
 fi
 
-# Ensure WLAN SSR is enabled (covers Tier-3 fallback cnss2.ko load too)
+# Ensure cnss-daemon is running now that /data/vendor/wifi/sockets exists
+if ! pidof cnss-daemon >/dev/null 2>&1; then
+	start vendor.cnss-daemon 2>/dev/null
+	sleep 1
+fi
+
+# Ensure WLAN SSR is enabled
 if [ -e /sys/kernel/cnss/recovery ]; then
 	echo 1 > /sys/kernel/cnss/recovery 2>/dev/null
 fi
