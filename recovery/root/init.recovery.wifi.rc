@@ -55,7 +55,7 @@ service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/r
     disabled
     seclabel u:r:recovery:s0
 
-service aera-wlan-bringup /vendor/bin/aera-wlan-bringup.sh
+service aera-wlan-bringup /system/bin/aera-wlan-bringup.sh
     disabled
     oneshot
     user root
