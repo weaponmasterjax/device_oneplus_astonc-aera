@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Every AERA_* macro below has been source-verified in AERA_DIR (see phase1_audit.md).
-# Note: AERA_ENABLE_ABL_PRESERVATION is intentionally NOT enabled.
+# Note: AERA_ENABLE_ABL_PRESERVATION=1 is explicitly enabled per user directive (exposes opt-in Preserve ABL toggle).
 #
 
 AERA_MAINTAINER := Weaponmasterjax
@@ -29,6 +29,8 @@ AERA_NO_TREBLE_COMPATIBILITY_CHECK := 1
 AERA_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
 AERA_ENABLE_FRP_WIPE := 1
 AERA_ENABLE_EFISP := 1
+AERA_ENABLE_ABL_PRESERVATION := 1
+AERA_ENABLE_APP_MANAGER := 1
 AERA_ENABLE_ROOT_MANAGER := 1
 AERA_USE_NANO_EDITOR := 1
 AERA_USE_LZ4_COMPRESSION := 1
