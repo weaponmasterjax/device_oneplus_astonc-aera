@@ -1,0 +1,32 @@
+//
+// Copyright (C) 2025-2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "vendor.qti.hardware.vibrator.service.oplus",
+    local_include_dirs: [
+        "include",
+        "effect",
+    ],
+    cflags: [
+        "-Wall",
+        "-DUSE_EFFECT_STREAM",
+        "-Wno-unused-parameter",
+    ],
+    srcs: [
+        "effect/effect.cpp",
+        "effect/VibrationEffectLoader.cpp",
+        "Vibrator.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "libjsoncpp",
+        "liblog",
+        "libutils",
+        "android.hardware.vibrator-V2-ndk",
+    ],
+}

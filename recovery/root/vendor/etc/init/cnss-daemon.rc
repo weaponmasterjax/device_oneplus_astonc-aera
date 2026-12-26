@@ -1,0 +1,15 @@
+service vendor.qrtr-ns /vendor/bin/qrtr-ns -f
+    class core
+    user root
+    group root
+    capabilities NET_BIND_SERVICE
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.cnss-daemon /vendor/bin/cnss-daemon -n -l
+    class late_start
+    user root
+    group root system inet net_admin wifi
+    capabilities NET_ADMIN
+    disabled
+    seclabel u:r:recovery:s0

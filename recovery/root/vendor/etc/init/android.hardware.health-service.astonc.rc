@@ -1,0 +1,8 @@
+service vendor.health-default /system/bin/hw/android.hardware.health-service.astonc_recovery
+    class hal
+    user root
+    group root
+    capabilities WAKE_ALARM
+    file /dev/kmsg w
+    disabled
+    seclabel u:r:recovery:s0

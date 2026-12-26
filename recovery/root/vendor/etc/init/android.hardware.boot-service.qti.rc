@@ -1,0 +1,6 @@
+service vendor.boot-qti /system/bin/hw/android.hardware.boot-service.qti.recovery
+    class early_hal
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0

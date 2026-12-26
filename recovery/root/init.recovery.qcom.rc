@@ -1,0 +1,81 @@
+#
+# Recovery init script for OnePlus Ace 3 (astonc) / OnePlus 12R (SM8550 / kalama)
+# Cross-ROM compatible (Pixelify-AOSP & Stock ColorOS/OxygenOS)
+#
+
+import /init.recovery.wifi.rc
+
+service aera-graphics-allocator /vendor/bin/hw/vendor.qti.hardware.display.allocator-service
+    class hal
+    user root
+    group root graphics
+    capabilities SYS_NICE
+    seclabel u:r:recovery:s0
+
+on early-fs
+    write /proc/sys/walt/sched_lib_name "recovery,Updater,updater,update_engine_sideload"
+    write /proc/sys/walt/sched_lib_mask_force 255
+
+on init
+    write /sys/class/backlight/panel0-backlight/brightness 2048
+    setprop sys.usb.configfs 1
+    setprop prepdecrypt.setpatch true
+    setprop vendor.gatekeeper.disable_spu true
+    setprop vendor.gatekeeper.is_security_level_spu 0
+    start vendor.boot-qti
+    start vendor.qseecomd
+    start qseecom-service
+    start vendor.keymint-qti
+    start gatekeeper-1-0
+
+on property:ro.boot.usbcontroller=*
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+    wait /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode
+    write /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode peripheral
+    wait /sys/class/udc/${ro.boot.usbcontroller} 1
+
+on fs
+    wait /dev/block/platform/soc/${ro.boot.bootdevice}
+    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    write /sys/module/firmware_class/parameters/path /vendor/firmware
+    chmod 0660 /dev/qseecom
+    chown system drmrpc /dev/qseecom
+    chmod 0660 /dev/smcinvoke
+    chown system drmrpc /dev/smcinvoke
+    chmod 0664 /dev/ion
+    chown system system /dev/ion
+    mkdir /mnt/vendor 0775 shell system
+    mkdir /mnt/vendor/persist 0775 shell system
+    mkdir /tmp/persist 0775 shell system
+    mount none /tmp/persist /mnt/vendor/persist bind rec
+    install_keyring
+
+on property:twrp.modules.loaded=true
+    umount /vendor
+    mkdir /firmware
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    symlink /firmware /vendor/firmware_mnt
+    # Enable SM8550 remoteproc Subsystem Restart (SSR) so subsystem faults recover instead of panicking into CrashDump
+    write /sys/class/remoteproc/remoteproc0/recovery enabled
+    write /sys/class/remoteproc/remoteproc1/recovery enabled
+    write /sys/class/remoteproc/remoteproc2/recovery enabled
+    write /sys/class/remoteproc/remoteproc3/recovery enabled
+    start aera-adsp-boot
+    start vendor.health-default
+    start override-spl
+    start vendor.qti.vibrator
+
+on property:servicemanager.ready=true
+    setprop sys.boot_completed 1
+    start vendor.ssgtzd
+
+on property:init.svc.fastbootd=running
+    umount /firmware
+
+service aera-adsp-boot /vendor/bin/aera-adsp-boot.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0

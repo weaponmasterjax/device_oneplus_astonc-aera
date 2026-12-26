@@ -1,0 +1,34 @@
+#
+# Recovery Wi-Fi init for SM8550 Kiwi v2 (astonc / OnePlus Ace 3 & 12R)
+# Supports both active ROM /vendor_dlkm modules (Tier 2) and bundled /vendor/lib/modules/1.1 fallback (Tier 3)
+#
+
+on property:post.decrypt.modules=true
+    setprop sys.aera.wlan.up 0
+    # Enable WLAN SSR (cherry-picked from sm8550-common init.oplus.rc)
+    write /sys/kernel/cnss/recovery 1
+    start vendor.qrtr-ns
+    start vendor.cnss-daemon
+    start aera-wlan-bringup
+
+on property:wifi.driver.ready=true
+    mkdir /tmp/recovery 0777 root root
+    mkdir /tmp/recovery/sockets 0777 root root
+    start wpa_supplicant
+
+on property:sys.aera.wlan.up=1 && property:wifi.driver.ready=true
+    setprop sys.aera.wlan.up 0
+    mkdir /tmp/recovery 0777 root root
+    mkdir /tmp/recovery/sockets 0777 root root
+    start wpa_supplicant
+
+service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/recovery/sockets -c/vendor/etc/wifi/wpa_supplicant.conf
+    disabled
+    seclabel u:r:recovery:s0
+
+service aera-wlan-bringup /vendor/bin/aera-wlan-bringup.sh
+    disabled
+    oneshot
+    user root
+    group root
+    seclabel u:r:recovery:s0

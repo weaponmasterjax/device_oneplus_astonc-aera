@@ -1,0 +1,27 @@
+# ADB & Dynamic Partitions
+ro.adb.secure=0
+ro.boot.dynamic_partitions=true
+
+# Battery
+ro.charger.enable_suspend=1
+
+# OTG & USB
+persist.sys.isUsbOtgEnabled=true
+persist.sys.oem.otg_support=true
+service.adb.tcp.port=5555
+
+# FUSE passthrough & Storage
+persist.sys.fuse.passthrough.enable=true
+external_storage.projid.enabled=1
+external_storage.casefold.enabled=1
+external_storage.sdcardfs.enabled=0
+
+# Crypto (SM8550 TEE KeyMint AIDL v2 + Gatekeeper HIDL 1.0, no SPU/Weaver)
+ro.hardware.keystore_desede=true
+ro.crypto.metadata_init_delete_all_keys.enabled=true
+vendor.gatekeeper.disable_spu=true
+vendor.gatekeeper.is_security_level_spu=0
+
+# Virtual A/B performance
+ro.virtual_ab.compression.threads=true
+ro.virtual_ab.batch_writes=true
