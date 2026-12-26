@@ -153,7 +153,6 @@ AERA_DEFAULT_BRIGHTNESS         := 2048
 AERA_MAX_BRIGHTNESS             := 4095
 AERA_FRAMERATE                  := 120
 AERA_DRM_FIXED_REFRESH_RATE     := 120
-AERA_HAS_EDL_MODE               := true
 AERA_NO_SCREEN_BLANK            := true
 AERA_SCREEN_BLANK_ON_BOOT       := true
 AERA_THEME                      := portrait_hdpi
